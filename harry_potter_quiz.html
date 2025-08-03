@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>哈利波特学院测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .question {
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .options {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .option {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option:hover {
+            background: #f0f0f0;
+        }
+        .option.selected {
+            background: #007bff;
+            color: white;
+            border-color: #0056b3;
+        }
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn:hover {
+            background: #0056b3;
+        }
+        .result {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+        .gryffindor { background: linear-gradient(45deg, #d4af37, #ff6b6b); color: white; }
+        .ravenclaw { background: linear-gradient(45deg, #4a90e2, #7b68ee); color: white; }
+        .hufflepuff { background: linear-gradient(45deg, #f39c12, #f1c40f); color: white; }
+        .slytherin { background: linear-gradient(45deg, #27ae60, #2ecc71); color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏰 哈利波特学院测试</h1>
+        <div id="quiz"></div>
+        <button id="nextBtn" class="btn" style="display:none;">下一题</button>
+        <button id="restartBtn" class="btn" style="display:none;">重新开始</button>
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        const houses = { 'Gryffindor': 0, 'Ravenclaw': 0, 'Hufflepuff': 0, 'Slytherin': 0 };
+        let currentQuestion = 0;
+        let selectedOption = null;
+
+        const questions = [
+            {
+                question: "Q1) 你更喜欢黎明还是黄昏？",
+                options: [
+                    { text: "黎明", houses: { 'Gryffindor': 1, 'Ravenclaw': 1 } },
+                    { text: "黄昏", houses: { 'Hufflepuff': 1, 'Slytherin': 1 } }
+                ]
+            },
+            {
+                question: "Q2) 当我死后，我希望人们记住我是：",
+                options: [
+                    { text: "善良的人", houses: { 'Hufflepuff': 2 } },
+                    { text: "伟大的人", houses: { 'Slytherin': 2 } },
+                    { text: "智慧的人", houses: { 'Ravenclaw': 2 } },
+                    { text: "勇敢的人", houses: { 'Gryffindor': 2 } }
+                ]
+            },
+            {
+                question: "Q3) 哪种乐器最让你愉悦？",
+                options: [
+                    { text: "小提琴", houses: { 'Slytherin': 4 } },
+                    { text: "小号", houses: { 'Hufflepuff': 4 } },
+                    { text: "钢琴", houses: { 'Ravenclaw': 4 } },
+                    { text: "鼓", houses: { 'Gryffindor': 4 } }
+                ]
+            }
+        ];
+
+        function showQuestion() {
+            const quiz = document.getElementById('quiz');
+            const question = questions[currentQuestion];
+            
+            quiz.innerHTML = `
+                <div class="question">${question.question}</div>
+                <div class="options">
+                    ${question.options.map((option, index) => `
+                        <div class="option" data-index="${index}">${option.text}</div>
+                    `).join('')}
+                </div>
+            `;
+
+            document.querySelectorAll('.option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedOption = parseInt(this.dataset.index);
+                    document.getElementById('nextBtn').style.display = 'inline-block';
+                });
+            });
+        }
+
+        function nextQuestion() {
+            if (selectedOption === null) return;
+
+            const selectedAnswer = questions[currentQuestion].options[selectedOption];
+            Object.entries(selectedAnswer.houses).forEach(([house, points]) => {
+                houses[house] += points;
+            });
+
+            currentQuestion++;
+            selectedOption = null;
+
+            if (currentQuestion < questions.length) {
+                showQuestion();
+                document.getElementById('nextBtn').style.display = 'none';
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'none';
+
+            const sortedHouses = Object.entries(houses).sort((a, b) => b[1] - a[1]);
+            const maxScore = sortedHouses[0][1];
+            const topHouses = sortedHouses.filter(([house, score]) => score === maxScore);
+
+            let resultText, resultClass;
+            if (topHouses.length > 1) {
+                resultText = `你属于 ${topHouses.map(h => h[0]).join(' 或 ')}！`;
+                resultClass = 'gryffindor';
+            } else {
+                const topHouse = topHouses[0][0];
+                resultText = `你属于 ${topHouse}！`;
+                resultClass = topHouse.toLowerCase();
+            }
+
+            const result = document.getElementById('result');
+            result.innerHTML = `
+                <h2>🎉 测试结果</h2>
+                <p>${resultText}</p>
+                <div style="margin-top: 20px;">
+                    <h3>各学院得分：</h3>
+                    ${sortedHouses.map(([house, score]) => `<p>${house}: ${score} 分</p>`).join('')}
+                </div>
+            `;
+            result.className = `result ${resultClass}`;
+            result.style.display = 'block';
+            document.getElementById('restartBtn').style.display = 'inline-block';
+        }
+
+        function restartQuiz() {
+            Object.keys(houses).forEach(house => houses[house] = 0);
+            currentQuestion = 0;
+            selectedOption = null;
+            document.getElementById('quiz').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('restartBtn').style.display = 'none';
+            showQuestion();
+        }
+
+        document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+        document.getElementById('restartBtn').addEventListener('click', restartQuiz);
+        showQuestion();
+    </script>
+</body>
+</html> 
